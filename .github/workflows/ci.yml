@@ -19,3 +19,25 @@ jobs:
     uses: Thornbots/thornbots_workspace/.github/workflows/quality.yml@1d85c773b3c056b92ab717fba42188db11533717
     with:
       tooling-ref: 1d85c773b3c056b92ab717fba42188db11533717
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: ros:jazzy-ros-base
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src/engineer_description
+          persist-credentials: false
+      - name: Install build and test dependencies
+        run: |
+          apt-get update
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths src --ignore-src --rosdistro jazzy -y \
+            --dependency-types buildtool --dependency-types test
+      - name: Build and test
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --event-handlers console_direct+
+          colcon test --event-handlers console_direct+ --return-code-on-test-failure
+          colcon test-result --verbose
